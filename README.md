@@ -12,12 +12,20 @@ Install Python 3.11 or 3.12 and Git. From the repository root:
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+python run.py
 ```
 
-Open http://127.0.0.1:8000 (dashboard) or http://127.0.0.1:8000/docs (interactive API). A 500-payment synthetic batch is generated automatically on first visit. The local SQLite database is stored under ignored `data/`.
+Open http://127.0.0.1:8001 (dashboard) or http://127.0.0.1:8001/docs (interactive API). A 500-payment synthetic batch is generated automatically on first visit. The local SQLite database is stored under ignored `data/`.
 
 On macOS/Linux, activate with `source .venv/bin/activate`.
+
+### Troubleshooting an HTTP 404 at the dashboard
+
+If an existing server is using port 8000, the browser may be showing a different app. The dedicated launcher defaults to port 8001. Keep the terminal running, then open http://127.0.0.1:8001/ in a new tab. The dashboard is also available at http://127.0.0.1:8001/dashboard.
+
+Confirm you are connected to Reconiq by opening http://127.0.0.1:8001/api/health. The response must include `"service":"reconiq-ai"`. If port 8001 is already occupied, run `python run.py --port 8002` and use port 8002 in your browser.
+
+To use port 8000 explicitly, stop the previous server and run `python run.py --port 8000`.
 
 ## Workflow
 

@@ -35,8 +35,27 @@ class ReconiqTest(unittest.TestCase):
         data["payments"].append(data["payments"][0])
         self.assertEqual(self.client.post("/api/reconcile",json=data).status_code,422)
     def test_dashboard(self):
-        self.assertIn("Reconiq",self.client.get("/").text)
-        self.assertEqual(self.client.get("/app.js").status_code,200)
+        for path in ("/", "/dashboard"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("text/html", response.headers["content-type"])
+            self.assertIn("Reconiq AI", response.text)
+            self.assertIn("/assets/app.js", response.text)
+            self.assertIn("/assets/style.css", response.text)
+        for path in ("/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
+            self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.get("/docs").status_code, 200)
+
+    def test_health_identifies_app(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["service"], "reconiq-ai")
+        self.assertEqual(response.json()["version"], "0.1.1")
+
+    def test_unknown_api_does_not_serve_dashboard(self):
+        response = self.client.get("/api/not-a-real-endpoint")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "Not Found")
     def test_missing_order(self):
         data,_=generate(50,44)
         oid=data["orders"].pop(0)["order_id"]

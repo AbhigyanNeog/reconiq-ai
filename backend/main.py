@@ -4,7 +4,7 @@ from uuid import uuid4
 import csv, io, json, sqlite3, os
 from collections import Counter
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from .dataset import generate
@@ -12,7 +12,8 @@ from .engine import reconcile, evaluate, model
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = Path(os.getenv("RECONIQ_DB", str(ROOT / "data" / "reconiq.sqlite3")))
-app = FastAPI(title="Reconiq AI", version="0.1.0")
+FRONTEND = ROOT / "frontend"
+app = FastAPI(title="Reconiq AI", version="0.1.1")
 
 class Order(BaseModel):
     order_id: str = Field(min_length=1, max_length=128)
@@ -76,7 +77,7 @@ def lookup(run_id):
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","mode":"local sandbox"}
+    return {"status":"ok","service":"reconiq-ai","version":app.version,"mode":"local sandbox","dashboard":"/"}
 
 @app.post("/api/demo")
 def demo(records: int=500, seed: int=42):
@@ -135,4 +136,21 @@ def export(run_id: str):
         writer.writerow({k:safe(v) for k,v in row.items()})
     return StreamingResponse(iter([output.getvalue()]),media_type="text/csv",headers={"Content-Disposition":'attachment; filename="reconciliation.csv"'})
 
-app.mount("/",StaticFiles(directory=ROOT/"frontend",html=True), name="frontend")
+# Serve the real dashboard explicitly. Keep static files under a separate prefix
+# so the frontend never intercepts missing API paths.
+@app.get("/", include_in_schema=False)
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    return FileResponse(FRONTEND / "index.html", media_type="text/html",
+                        headers={"Cache-Control": "no-cache"})
+
+# Compatibility with the initial dashboard's asset URLs.
+@app.get("/style.css", include_in_schema=False)
+def legacy_css():
+    return FileResponse(FRONTEND / "style.css", media_type="text/css")
+
+@app.get("/app.js", include_in_schema=False)
+def legacy_js():
+    return FileResponse(FRONTEND / "app.js", media_type="text/javascript")
+
+app.mount("/assets", StaticFiles(directory=FRONTEND), name="frontend-assets")
