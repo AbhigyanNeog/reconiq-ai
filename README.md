@@ -27,6 +27,24 @@ Confirm you are connected to Reconiq by opening http://127.0.0.1:8001/api/health
 
 To use port 8000 explicitly, stop the previous server and run `python run.py --port 8000`.
 
+## Track 4 demonstration
+
+Use **Live simulator** for grouped bank payouts. Use **Guided simulation** for the original payment-by-payment sandbox. Both save to the same run history. The JSON importer retains its original individual-payment schema.
+
+- **Finance desk** ranks exposure, shows automatic matches and unresolved amounts, and offers local questions, PDF, CSV and JSON exports. Try “duplicates above INR 10000”, “urgent cases” or a payment ID. Optional Gemini intent routing requires server environment variables and opt-in.
+- **Model evaluation** compares reference rules, logistic regression, random forest, gradient boosting and the guarded hybrid on a separate stress dataset.
+- **Cash outlook** estimates linked credits for the next seven dates after the last linked credit using four prior weeks. It excludes expenses and assumes zero when a date is absent.
+- See [architecture and demo script](docs/ARCHITECTURE.md) for assumptions, setup and presentation.
+
+### Optional local Docker deployment
+
+```sh
+docker build -t reconiq .
+docker run --rm -p 127.0.0.1:8001:8001 -v reconiq-data:/app/data reconiq
+```
+
+Keep the service local. Use only synthetic inputs.
+
 ## Guided simulation
 
 Choose **Guided simulation** in the dashboard. Select a case, start the synthetic batch, filter the transactions and investigate the suggested payment. Edit the suggested note and choose **Mark reviewed** or **Escalate**. Verify the audit entry and open model evaluation. The evaluation sample is separate from the simulation. No funds move.
@@ -97,7 +115,7 @@ The data is generated from simplified assumptions. High synthetic metrics are no
 ## Implementation status
 
 - Working: three-source reconciliation, ML candidate scoring, synthetic data generation, exception evidence, FastAPI endpoints, responsive browser dashboard, SQLite review/audit storage, report export, held-out metrics.
-- Planned: Razorpay Test Mode API mapping, settlement batches with many-to-many allocation, adversarial and realistic data evaluation, cash forecasting, authenticated deployment, Gemini financial assistant grounded in recorded evidence.
+- Remaining work includes authenticated hosting, real gateway adapters and independent evaluation on representative merchant data.
 - This is a local prototype. No live payments, credentials, compliance guarantees or financial adjustments. Review actions record a decision only. Real data must not be exposed to an unauthenticated deployment.
 
 ## Project structure

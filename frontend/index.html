@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/dashboard.css"><link rel="stylesheet" href="/assets/simulator.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/dashboard.css"><link rel="stylesheet" href="/assets/simulator.css"><link rel="stylesheet" href="/assets/lab.css"></head>
 <body>
 <script>document.documentElement.dataset.page = location.pathname === "/dashboard" ? "app" : "home"</script>
 <div id="home">
@@ -44,6 +44,8 @@
       <div class="tabs">
         <button class="nav active" data-view="overview">Overview</button>
         <button class="nav" data-view="transactions">Transactions</button>
+        <button class="nav" data-view="live">Live simulator</button>
+        <button class="nav" data-view="control">Finance desk</button>
         <button class="nav" data-view="audit">Audit trail</button>
         <button class="nav" data-view="evaluation">Model evaluation</button>
       </div>
@@ -63,6 +65,7 @@
         <button id="run">Run synthetic batch &nbsp; ↗</button>
       </div>
     </header>
+    <div id="runbar"><label>Saved runs <select id="history" aria-label="Saved runs"></select></label><span id="speed"></span></div>
     <div id="guide" hidden></div>
     <section id="overview">
       <div class="board">
@@ -72,8 +75,8 @@
             <h2>Running difference</h2>
             <select id="range" aria-label="Payment range">
               <option value="0">Full batch</option>
-              <option value="100">Last 100 payments</option>
-              <option value="50">Last 50 payments</option>
+              <option value="100">Last 100 records</option>
+              <option value="50">Last 50 records</option>
             </select>
           </div>
           <div class="legend">Linked credits minus expected net <span>Moving average</span></div>
@@ -93,9 +96,45 @@
         <div class="tablewrap" id="exceptions"></div>
       </article>
     </section>
+<section id="live" hidden>
+ <div class="labgrid">
+  <div class="slab">
+   <div class="caps">Synthetic ledger</div><h2>Stream settlements</h2>
+   <div class="fields">
+    <label>Customer payments<select id="volume"><option>500</option><option selected>1000</option><option>2500</option><option>10000</option></select></label>
+    <label>Payments per payout<select id="group"><option>1</option><option>5</option><option selected>10</option><option>25</option></select></label>
+    <label>Issue probability (%)<input id="rate" type="number" min="0" max="100" value="20"></label>
+    <label>Target payments / sec<select id="pace"><option>50</option><option selected>250</option><option>1000</option></select></label>
+   </div>
+   <p>Each payout combines gross payments less simulated fees, tax and refunds. A verified chargeback can explain a shortfall. Other differences stay open.</p>
+   <div class="actions"><button id="startLive" class="primary">Start stream</button><button id="pauseLive" disabled>Pause</button><button id="resetLive">Reset</button></div>
+   <progress id="meter" value="0" max="100"></progress><div id="liveStatus" role="status">Ready · No funds move</div>
+  </div>
+  <div class="slab"><div class="caps">Incoming payouts</div><h2 id="liveTotals">Waiting for transactions</h2><div id="feed"></div></div>
+ </div>
+</section>
+<section id="control" hidden>
+ <div id="impact" class="insights"></div>
+ <div class="labgrid">
+  <div class="slab">
+   <div class="caps">Investigation queue</div><h2>Exceptions by exposure</h2>
+   <p>High priority covers duplicates or absolute gaps of at least ₹10,000. Reviewed cases retain the original discrepancy.</p>
+   <select id="caseFilter" aria-label="Filter cases"><option value="">All decisions</option><option>pending</option><option>escalated</option><option>reviewed</option></select>
+   <div id="cases"></div>
+  </div>
+  <div class="slab"><div class="caps">Finance copilot</div><h2>Ask about this run</h2>
+   <form id="ask"><input id="question" required maxlength="400" aria-label="Finance question" placeholder="Duplicates above ₹10,000"><button class="primary">Ask</button></form>
+   <div id="prompts" class="actions"><button>Summary</button><button>Urgent cases</button><button>Shortfalls</button><button>Forecast</button></div>
+   <label class="opt"><input id="remote" type="checkbox"> Use Gemini to classify the question. Sends question text to Google if configured.</label>
+   <div id="answer" role="status"></div>
+   <div class="caps">Seven-day credit outlook</div><div id="forecast"></div>
+  </div>
+ </div>
+ <div class="slab exports"><div><h2>Close report</h2><p>PDF summary · JSON evidence and audit log · CSV ledger in paise</p></div><div id="reports" class="actions"></div></div>
+</section>
 <section id="transactions" hidden><div id="insights" class="insights"></div><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input aria-label="Search transactions" id="search" placeholder="Search payment or order ID"><select aria-label="Filter status" id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
 <section id="audit" hidden><div id="progress" class="insights"></div><article><h2>Decision history</h2><div id="audit-list"></div></article></section>
-<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><div class="actions"><select id="sample-count" aria-label="Evaluation sample size"><option value="250">250 payments</option><option selected value="1000">1,000 payments</option><option value="2500">2,500 payments</option></select><button id="evaluate" class="primary">Run evaluation</button></div></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" aria-live="polite"></div></article></section></main></div>
+<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><div class="actions"><select id="sample-count" aria-label="Evaluation sample size"><option value="250">250 payments</option><option selected value="1000">1,000 payments</option><option value="2500">2,500 payments</option></select><button id="evaluate" class="primary">Run evaluation</button></div></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" aria-live="polite"></div><div id="stress"></div></article></section></main></div>
 <script src="/assets/scene.js" defer></script>
 <dialog id="setup" aria-labelledby="setup-title">
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>

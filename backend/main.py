@@ -60,12 +60,19 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 def run(batch, source):
-    report = reconcile(batch)
+    return save_report(reconcile(batch),source)
+
+def save_report(report,source):
     run_id = uuid4().hex
     report.update(run_id=run_id, source=source, created=now())
     with db() as c:
         c.execute("INSERT INTO runs VALUES (?,?,?,?)",(run_id,report["created"],source,json.dumps(report)))
         c.execute("INSERT INTO audit(run_id,created,event,detail) VALUES (?,?,?,?)",(run_id,now(),"reconciled",json.dumps(report["summary"])))
+        for r in report["rows"]:
+            if r["method"]=="verified_adjustment":
+                detail=dict(payment_id=r["payment_id"],reference=r["adjustment_id"],debit=r["debit"],
+                            original_net=r["initial_expected"],credit=r["actual"],reason=r["reason"])
+                c.execute("INSERT INTO audit(run_id,created,event,detail) VALUES (?,?,?,?)",(run_id,now(),"verified_adjustment",json.dumps(detail)))
     return report
 
 def lookup(run_id):
@@ -128,7 +135,7 @@ def evaluation(records:int=1000):
 def export(run_id: str):
     report=lookup(run_id)
     output=io.StringIO()
-    fields=list(report["rows"][0])
+    fields=[k for k in report["rows"][0] if k!="lines"]
     writer=csv.DictWriter(output,fieldnames=fields)
     writer.writeheader()
     for row in report["rows"]:
@@ -136,7 +143,7 @@ def export(run_id: str):
         def safe(v):
             if isinstance(v,list): v="|".join(map(str,v))
             return "'"+v if isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")) else v
-        writer.writerow({k:safe(v) for k,v in row.items()})
+        writer.writerow({k:safe(v) for k,v in row.items() if k in fields})
     return StreamingResponse(iter([output.getvalue()]),media_type="text/csv",headers={"Content-Disposition":'attachment; filename="reconciliation.csv"'})
 
 # Serve the real dashboard explicitly. Keep static files under a separate prefix
@@ -157,3 +164,81 @@ def legacy_js():
     return FileResponse(FRONTEND / "app.js", media_type="text/javascript")
 
 app.mount("/assets", StaticFiles(directory=FRONTEND), name="frontend-assets")
+
+from fastapi import WebSocket, WebSocketDisconnect, Response
+from itertools import islice
+from time import perf_counter
+from .controller import ledger, investigate, summarise, analyse
+from .engine import benchmark
+from .reports import make_pdf, answer
+
+
+@app.websocket("/api/live")
+async def stream(socket: WebSocket, records: int=500, group: int=10, rate: int=20, seed: int=42):
+    origin = socket.headers.get("origin")
+    if origin and origin not in ("http://"+socket.headers.get("host",""), "https://"+socket.headers.get("host","")):
+        await socket.close(code=1008)
+        return
+    await socket.accept()
+    if not (50<=records<=10000 and group in (1,5,10,25) and 0<=rate<=100):
+        await socket.close(code=1008)
+        return
+    source=ledger(records, group, rate, seed)
+    rows=[]
+    elapsed=0
+    processed=0
+    try:
+        while processed<records:
+            if await socket.receive_text()!="next":
+                await socket.close()
+                return
+            chunk=list(islice(source, max(1,50//group)))
+            start=perf_counter()
+            new=[investigate(*item) for item in chunk]
+            elapsed+=perf_counter()-start
+            rows.extend(new)
+            processed+=sum(len(r["lines"]) for r in new)
+            await socket.send_json(dict(processed=processed,items=[{k:r[k] for k in
+                ("payment_id","expected","actual","status","method")} for r in new]))
+        # The client can discard a paused preview before committing the final run.
+        if await socket.receive_text()=="save":
+            result=save_report(summarise(rows,elapsed),"grouped")
+            await socket.send_json(dict(run_id=result["run_id"]))
+        await socket.close()
+    except WebSocketDisconnect:
+        return
+
+
+@app.get("/api/benchmark")
+def comparison(records:int=1000):
+    if records not in (250,1000,2500):
+        raise HTTPException(400,"Choose 250, 1000 or 2500 records")
+    return benchmark(records)
+
+
+@app.get("/api/runs/{run_id}/analysis")
+def analysis(run_id:str):
+    return analyse(lookup(run_id),audit(run_id))
+
+
+class Question(BaseModel):
+    text:str=Field(min_length=1,max_length=400)
+    gemini:bool=False
+
+
+@app.post("/api/runs/{run_id}/ask")
+def ask(run_id:str, question:Question):
+    report=lookup(run_id)
+    return answer(report, analyse(report,audit(run_id)), question.text, question.gemini)
+
+
+@app.get("/api/runs/{run_id}/report.{extension}")
+def download(run_id:str,extension:str):
+    if extension not in ("json","pdf"):
+        raise HTTPException(404,"Unknown report format")
+    report=lookup(run_id)
+    events=audit(run_id)
+    packet=dict(report=report, audit=events, analysis=analyse(report,events), evaluation=evaluate(), stress=benchmark(1000))
+    content=make_pdf(packet) if extension=="pdf" else json.dumps(packet)
+    return Response(content,media_type="application/"+extension,
+                    headers={"Content-Disposition":f'attachment; filename="reconiq-{report["run_id"]}.{extension}"'})

@@ -34,7 +34,7 @@ function transactionStats(rows,money) {
     extra += Math.max(0,row.difference);
     short += Math.max(0,-row.difference);
   }
-  return breakdown("Filtered payments",[["Matched",matched,"#66e7bb"],["Exceptions",rows.length-matched,"#ffc486"]],rows.length,"payments")+
+  return breakdown("Filtered records",[["Matched",matched,"#66e7bb"],["Exceptions",rows.length-matched,"#ffc486"]],rows.length,"records")+
     comparison("Settlement totals",[["Expected",expected],["Bank credits",actual]],money)+
     comparison("Differences by direction",[["Excess credits",extra],["Shortfalls",short]],money);
 }

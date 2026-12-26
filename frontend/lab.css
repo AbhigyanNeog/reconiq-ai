@@ -1,0 +1,48 @@
+.topline nav{flex-wrap:wrap;gap:18px}
+.tabs{gap:clamp(10px,1.6vw,28px)}
+#runbar,.exports,.case{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#runbar{margin:-10px 0 22px;font-size:13px;color:#aecbc3}
+#runbar select,.slab input:not([type=checkbox]),.slab select{
+ background:#072620;border:1px solid #ffffff30;color:#e1fff4;max-width:100%;border-radius:8px}
+#runbar select{padding:7px}
+#runbar label{max-width:100%}
+.labgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.slab{padding:clamp(18px,2.5vw,40px);border:1px solid #ffffff21;border-radius:16px;min-width:0;background:linear-gradient(145deg,#0d3b33,#06231e)}
+.caps{font:600 11px monospace;text-transform:uppercase;letter-spacing:2px;color:#84ecc9;margin-bottom:12px}
+.slab p,#stress .visual p,.opt,#liveStatus{font-size:14px;color:#c0dcd4;line-height:1.55;margin:14px 0}
+.fields,.matrix{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.fields label{font-size:14px;color:#c4e2d7}
+.fields select,.fields input{display:block;width:100%;margin-top:8px}
+.slab button,.exports a{background:#ffffff08;color:white;border-color:#ffffff30;font-size:13px}
+.slab button:hover,.exports a:hover{background:#1b5a4a}
+.slab button.primary{background:#97f6d4;color:#052e23}
+#meter{width:100%;accent-color:#66e9bc;margin-top:24px;height:12px}
+.slab .case{width:100%;border-radius:0;background:transparent;border:0;border-bottom:1px solid #ffffff1c;padding:13px 8px;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.case span:last-child{text-align:right}
+.case small{color:#99cbbf;font-size:12px;text-transform:capitalize}
+#cases{max-height:560px;overflow:auto;margin-top:12px}
+#ask{display:flex;margin:18px 0 10px;gap:10px}
+#question{flex:1;min-width:0}
+.opt{display:block;font-size:12px}
+#answer{margin-bottom:28px;overflow-wrap:anywhere}
+#answer button{margin:3px}
+.exports{margin-top:18px}
+.payout{padding:14px;background:#e7f6ef;margin-bottom:16px;border-radius:10px;font-size:13px}
+summary{cursor:pointer}
+#stress{margin-top:30px}
+#stress .insights{margin-top:18px}
+.matrix{gap:4px;font-size:13px}
+.matrix div{background:#ffffff0e;padding:12px;border-radius:6px}
+.matrix b{display:block;font-size:22px;margin-top:5px;color:#8de9c7}
+.matrix div:nth-child(2) b,.matrix div:nth-child(3) b{color:#ffc48e}
+@media(max-width:1080px){
+ .topline .sandbox{display:none}
+ .tabs{flex-wrap:wrap}
+}
+@media(max-width:920px){
+ .labgrid{grid-template-columns:1fr}
+ .tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+ .tabs .nav{text-align:center;padding:10px 0;font-size:13px}
+ .topline nav{padding-top:14px}
+}
+@media(max-width:480px){.tabs .nav{font-size:11px}.fields{grid-template-columns:1fr}.slab .case{font-size:12px}}

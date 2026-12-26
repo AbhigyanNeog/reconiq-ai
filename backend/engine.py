@@ -32,8 +32,8 @@ def candidates(data):
                          if abs(b["amount"] - expected(p)) <= max(500, expected(p)*.03)]
         yield p, pool
 
-@lru_cache(maxsize=1)
-def model():
+@lru_cache(maxsize=4)
+def model(kind="hybrid"):
     X, y = [], []
     for seed in (11, 12, 13):
         data, truth = generate(2500, seed)
@@ -41,11 +41,17 @@ def model():
             for b in pool:
                 X.append(features(p,b))
                 y.append(int(b["settlement_id"] in truth[p["payment_id"]]["settlement_ids"]))
+    if kind=="forest":
+        from sklearn.ensemble import RandomForestClassifier
+        return RandomForestClassifier(n_estimators=30, min_samples_leaf=2, random_state=7).fit(X,y)
+    if kind=="boost":
+        from sklearn.ensemble import GradientBoostingClassifier
+        return GradientBoostingClassifier(n_estimators=35, random_state=7).fit(X,y)
     return LogisticRegression(max_iter=1000, class_weight="balanced", random_state=7).fit(X,y)
 
-def reconcile(data):
+def reconcile(data, kind="hybrid", threshold=.85):
+    classifier = model(kind) if kind!="rules" else None
     start = perf_counter()
-    classifier = model()
     orders = {o["order_id"]: o for o in data["orders"]}
     rows, used = [], set()
     # Exact references take precedence over inferred matches.
@@ -65,12 +71,12 @@ def reconcile(data):
         if exact:
             selected = exact
             method = "reference"
-        elif pool:
+        elif pool and classifier is not None:
             scores = classifier.predict_proba([features(p,b) for b in pool])[:,1]
             ranked = sorted(zip(scores,pool), key=lambda x: x[0], reverse=True)
             confidence = round(float(ranked[0][0]), 4)
             best = ranked[0][1]
-            if confidence >= .85 and (len(ranked)==1 or confidence-ranked[1][0]>=.15) and len(proposals[best["settlement_id"]])==1:
+            if confidence >= threshold and (kind=="logistic" or ((len(ranked)==1 or confidence-ranked[1][0]>=.15) and len(proposals[best["settlement_id"]])==1)):
                 selected = [best]
             method = "ml" if selected else "review"
         else:
@@ -105,7 +111,7 @@ def reconcile(data):
     return dict(summary=summary, rows=rows, orphan_bank=unmatched)
 
 def evaluate(n=1000,seed=99):
-    model()  # exclude one-time model training from inference timing
+    model("hybrid")  # exclude one-time model training from inference timing
     data, truth = generate(n,seed)
     report = reconcile(data)
     predicted = {(r["payment_id"],s) for r in report["rows"] for s in r["settlement_ids"]}
@@ -125,3 +131,46 @@ def evaluate(n=1000,seed=99):
 if __name__=="__main__":
     import json
     print(json.dumps(evaluate(),indent=2))
+
+
+@lru_cache(maxsize=3)
+def benchmark(n):
+    """Use the same stressed ledger for every matcher. Never train on these labels."""
+    data, truth = generate(n, 101)
+    for i,b in enumerate(data["bank"]):
+        if i%4==0:
+            b["reference"]=""
+    # Two indistinguishable unreferenced deposits compete for the same payment.
+    for i,p in enumerate(data["payments"]):
+        if i%40==0:
+            data["bank"].append(dict(settlement_id=f"DECOY-{i}", reference="", date=p["date"], amount=expected(p)))
+    actual={(pid,s) for pid,t in truth.items() for s in t["settlement_ids"]}
+    def measure(kind, threshold=.85):
+        if kind!="rules":
+            model(kind)
+        start=perf_counter()
+        rows=reconcile(data,kind,threshold)["rows"]
+        duration=perf_counter()-start
+        found={(r["payment_id"],s) for r in rows for s in r["settlement_ids"]}
+        tp=len(found & actual)
+        p=tp/max(len(found),1)
+        r=tp/max(len(actual),1)
+        return dict(kind=kind,threshold=threshold,correct=tp,wrong=len(found-actual),missed=len(actual-found),
+                    precision=p,recall=r,f1=2*p*r/max(p+r,1e-12),speed=round(n/duration),
+                    confidence=[sum(x["confidence"] is not None and min(int(x["confidence"]*5),4)==j for x in rows) for j in range(5)],
+                    matrix=dict(tp=sum(x["status"]=="matched" and truth[x["payment_id"]]["scenario"] in ("matched","refund","missing_reference") for x in rows),
+                                fp=sum(x["status"]=="matched" and truth[x["payment_id"]]["scenario"] not in ("matched","refund","missing_reference") for x in rows),
+                                tn=sum(x["status"]!="matched" and truth[x["payment_id"]]["scenario"] not in ("matched","refund","missing_reference") for x in rows),
+                                fn=sum(x["status"]!="matched" and truth[x["payment_id"]]["scenario"] in ("matched","refund","missing_reference") for x in rows)))
+    results=[measure(k) for k in ("rules","logistic","forest","boost","hybrid")]
+    return dict(records=n,results=results,scaling=scaling(),curve=[measure("hybrid",t) for t in (.5,.7,.85,.95,.99,1)])
+
+
+@lru_cache(maxsize=1)
+def scaling():
+    series=[]
+    for size in (250,1000,2500,10000):
+        sample=evaluate(size,99)
+        series.append(dict(records=size, accuracy=sample["status_accuracy"],
+                           speed=round(size*1000/max(.01,sample["elapsed_ms"]))))
+    return series

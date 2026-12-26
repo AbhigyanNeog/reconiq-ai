@@ -1,0 +1,10 @@
+*
+!backend/
+!backend/*.py
+!frontend/
+!frontend/*.js
+!frontend/*.css
+!frontend/*.html
+!requirements.txt
+**/__pycache__/
+**/.env

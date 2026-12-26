@@ -57,7 +57,7 @@ function drawBatch(rows, money) {
     const cursor = document.getElementById("cursor");
     cursor.setAttribute("x1",x(i));
     cursor.setAttribute("x2",x(i));
-    const text = 'Payment '+b.first+(b.end===b.first?'':'–'+b.end)+'  ·  Balance '+money(b.close)+'  ·  Change '+money(b.close-b.open);
+    const text = 'Record '+b.first+(b.end===b.first?'':'–'+b.end)+'  ·  Balance '+money(b.close)+'  ·  Change '+money(b.close-b.open);
     document.getElementById("readout").textContent = text;
     plot.setAttribute("aria-valuenow",i+1);
     plot.setAttribute("aria-valuetext",text);
