@@ -12,7 +12,7 @@ def main():
     if not 1 <= args.port <= 65535:
         parser.error("port must be between 1 and 65535")
     root = Path(__file__).resolve().parent
-    print(f"Reconiq AI dashboard: http://127.0.0.1:{args.port}/", flush=True)
+    print(f"Reconiq AI: http://127.0.0.1:{args.port}/", flush=True)
     print(f"Health check: http://127.0.0.1:{args.port}/api/health", flush=True)
     uvicorn.run("backend.main:app", host="127.0.0.1", port=args.port,
                 reload=args.reload, reload_dirs=[str(root / "backend")] if args.reload else None)

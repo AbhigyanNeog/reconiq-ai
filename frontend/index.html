@@ -1,9 +1,48 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"></head>
-<body><aside><a class="brand" href="/"><span class="logo">R</span><span>Reconiq<span class="ai"> AI</span><small>Finance controller</small></span></a><div class="nav-label">WORKSPACE</div><button class="nav active" data-view="overview">▤ &nbsp; Overview</button><button class="nav" data-view="transactions">≋ &nbsp; Transactions</button><button class="nav" data-view="audit">◷ &nbsp; Audit trail</button><button class="nav" data-view="evaluation">◎ &nbsp; Model evaluation</button><div class="sidebar-foot"><span class="dot"></span> Local sandbox<br><small>No live financial actions</small></div></aside>
+<body>
+<script>document.documentElement.dataset.page = location.pathname === "/dashboard" ? "app" : "home"</script>
+<div id="home">
+  <section class="hero">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <nav aria-label="Main">
+      <a class="brand" href="/"><span class="logo">R</span>Reconiq AI</a>
+      <a href="#workflow">How it works</a>
+      <a class="launch" href="/dashboard">Workspace ↗</a>
+    </nav>
+    <div class="copy">
+      <div class="kicker">AI FINANCE CONTROLLER</div>
+      <h1>Every payment,<br>accounted for.</h1>
+      <p>Match orders, payments and bank credits. See exactly where your settlements differ.</p>
+      <a class="cta" href="/dashboard">Open dashboard <span>→</span></a>
+    </div>
+    <button id="motion" aria-label="Pause animation">Ⅱ</button>
+  </section>
+  <section id="workflow">
+    <div>
+      <div class="kicker">RECONCILIATION</div>
+      <h2>Follow the money<br>from order to bank.</h2>
+      <p>Import your records or start with a synthetic batch. Reconiq checks settlement IDs and uses a matching model when references are missing.</p>
+      <p>Inspect the evidence, add a review note or escalate a discrepancy. Every decision stays in the audit trail.</p>
+      <a href="/dashboard">Open workspace →</a>
+    </div>
+    <div class="sample">
+      <div class="kicker">EXAMPLE SETTLEMENT</div>
+      <h3>Order #1042</h3>
+      <div>Payment <b>₹5,000</b></div>
+      <div>Fees <b>− ₹100</b></div>
+      <div>Expected credit <b>₹4,900</b></div>
+      <div>Bank credit <b>₹4,700</b></div>
+      <div>Shortfall <b>₹200</b></div>
+    </div>
+  </section>
+</div>
+<div id="workspace">
+<aside><a class="brand" href="/"><span class="logo">R</span><span>Reconiq<span class="ai"> AI</span><small>Finance controller</small></span></a><div class="nav-label">WORKSPACE</div><button class="nav active" data-view="overview">▤ &nbsp; Overview</button><button class="nav" data-view="transactions">≋ &nbsp; Transactions</button><button class="nav" data-view="audit">◷ &nbsp; Audit trail</button><button class="nav" data-view="evaluation">◎ &nbsp; Model evaluation</button><div class="sidebar-foot"><span class="dot"></span> Local sandbox<br><small>No live financial actions</small></div></aside>
 <main><header><div><span class="eyebrow">FINANCIAL OPERATIONS / RECONCILIATION</span><h1 id="heading">Reconciliation overview</h1><p>Understand every settlement and investigate exceptions.</p></div><div class="actions"><button id="import">Import JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button id="run" class="primary">Run synthetic batch</button></div></header><div id="message" role="status">Loading reconciliation engine…</div>
-<section id="overview"><div class="kpis" id="kpis"></div><div class="panels"><article><div class="panelhead"><h2>Reconciliation breakdown</h2><span class="tag">Current batch</span></div><div id="chart"></div></article><article><div class="panelhead"><h2>Settlement position</h2></div><div id="position"></div><p class="muted">Expected net is gross minus recorded fees and refunds.</p></article></div><article><div class="panelhead"><h2>Exceptions requiring attention</h2><button id="all">View all transactions →</button></div><div class="tablewrap" id="exceptions"></div></article></section>
-<section id="transactions" hidden><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input id="search" placeholder="Search payment or order ID"><select id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
+<section id="overview"><div class="kpis" id="kpis"></div><div class="panels"><article><div class="panelhead"><h2>Reconciliation breakdown</h2><span class="tag">Current batch</span></div><div id="chart"></div></article><article><div class="panelhead"><h2>Settlement position</h2></div><div id="position"></div><p class="muted">Expected net is gross minus recorded fees and refunds.</p></article></div><article><div class="panelhead"><h2>Exceptions requiring attention</h2><button id="all">View all exceptions →</button></div><div class="tablewrap" id="exceptions"></div></article></section>
+<section id="transactions" hidden><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input aria-label="Search transactions" id="search" placeholder="Search payment or order ID"><select aria-label="Filter status" id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
 <section id="audit" hidden><article><h2>Decision history</h2><div id="audit-list"></div></article></section>
-<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><button id="evaluate" class="primary">Run evaluation</button></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" class="kpis"></div></article></section></main>
+<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><button id="evaluate" class="primary">Run evaluation</button></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" class="kpis"></div></article></section></main></div>
+<script src="/assets/scene.js" defer></script>
 <dialog id="detail"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog><script src="/assets/app.js" defer></script></body></html>

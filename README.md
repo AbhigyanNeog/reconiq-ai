@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open http://127.0.0.1:8001 (dashboard) or http://127.0.0.1:8001/docs (interactive API). A 500-payment synthetic batch is generated automatically on first visit. The local SQLite database is stored under ignored `data/`.
+Open http://127.0.0.1:8001 (landing page), http://127.0.0.1:8001/dashboard (workspace) or http://127.0.0.1:8001/docs (interactive API). A 500-payment synthetic batch is generated automatically when you first open the workspace. The local SQLite database is stored under ignored `data/`.
 
 On macOS/Linux, activate with `source .venv/bin/activate`.
 

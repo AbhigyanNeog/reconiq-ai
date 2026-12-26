@@ -42,7 +42,7 @@ class ReconiqTest(unittest.TestCase):
             self.assertIn("Reconiq AI", response.text)
             self.assertIn("/assets/app.js", response.text)
             self.assertIn("/assets/style.css", response.text)
-        for path in ("/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
+        for path in ("/assets/scene.js", "/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get("/docs").status_code, 200)
 
@@ -50,6 +50,7 @@ class ReconiqTest(unittest.TestCase):
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["service"], "reconiq-ai")
+        self.assertEqual(response.json()["dashboard"], "/dashboard")
         self.assertEqual(response.json()["version"], "0.1.1")
 
     def test_unknown_api_does_not_serve_dashboard(self):

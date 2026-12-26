@@ -77,7 +77,7 @@ def lookup(run_id):
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","service":"reconiq-ai","version":app.version,"mode":"local sandbox","dashboard":"/"}
+    return {"status":"ok","service":"reconiq-ai","version":app.version,"mode":"local sandbox","dashboard":"/dashboard"}
 
 @app.post("/api/demo")
 def demo(records: int=500, seed: int=42):
