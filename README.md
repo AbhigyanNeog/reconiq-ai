@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open http://127.0.0.1:8001 (landing page), http://127.0.0.1:8001/dashboard (workspace) or http://127.0.0.1:8001/docs (interactive API). A 500-payment synthetic batch is generated automatically when you first open the workspace. The local SQLite database is stored under ignored `data/`.
+Start at http://127.0.0.1:8001/ for the animated introduction. Select **Open dashboard** to enter the workspace. Click the Reconiq AI logo to return home. The direct link http://127.0.0.1:8001/dashboard skips the introduction. Interactive API documentation is available at http://127.0.0.1:8001/docs. A 500-payment synthetic batch is generated automatically when you first open the workspace. The local SQLite database is stored under ignored `data/`.
 
 On macOS/Linux, activate with `source .venv/bin/activate`.
 

@@ -117,6 +117,13 @@ if (document.documentElement.dataset.page === "home") {
   button.onclick=()=>{paused=!paused;playState()};
   reduce.onchange=()=>{paused=reduce.matches;playState()};
   document.addEventListener("visibilitychange",playState);
+  // A restored page can retain the last frame instead of running the intro.
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && !paused) {
+      time=0;
+      playState();
+    }
+  });
   new IntersectionObserver(playState).observe(canvas);
   new ResizeObserver(resize).observe(canvas);
   if (paused) time=2;

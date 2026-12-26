@@ -161,3 +161,18 @@ header{flex-wrap:wrap}
 .audit-row details{font-size:13px}
 .audit-row summary{cursor:pointer;color:#08644f}
 .audit-row pre{white-space:pre-wrap}
+
+/* Keep the introduction visible while navigating to the workspace. */
+.hero .copy p{max-width:min(92%,32em)}
+@media(max-width:540px){
+  .hero .copy p{font-size:15px;max-width:100%}
+  .hero .copy p br{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:leave-page .32s ease-in both}
+  ::view-transition-new(root){animation:rise .45s ease-out both}
+  @keyframes leave-page{to{opacity:0;transform:scale(1.025)}}
+  .hero .copy p{animation:rise .68s .15s both}
+  .hero .cta{animation:rise .65s .27s both}
+}

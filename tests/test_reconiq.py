@@ -34,6 +34,13 @@ class ReconiqTest(unittest.TestCase):
         self.assertEqual(self.client.post("/api/reconcile",json=data).status_code,200)
         data["payments"].append(data["payments"][0])
         self.assertEqual(self.client.post("/api/reconcile",json=data).status_code,422)
+    def test_landing_page(self):
+        home = self.client.get("/").text
+        self.assertIn('<canvas id="scene"', home)
+        self.assertIn('src="/assets/scene.js"', home)
+        self.assertIn('href="/dashboard">Open dashboard', home)
+        self.assertIn("Reconiq AI matches orders", home)
+
     def test_dashboard(self):
         for path in ("/", "/dashboard"):
             response = self.client.get(path)
