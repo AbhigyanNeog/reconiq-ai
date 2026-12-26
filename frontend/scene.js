@@ -4,6 +4,8 @@ if (document.documentElement.dataset.page === "home") {
   const ctx = canvas.getContext("2d");
   const track = document.createElement("canvas");
   const pen = track.getContext("2d");
+  const copy = document.querySelector(".copy");
+  const launch = document.querySelector(".cta");
   const button = document.querySelector("#motion");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const tau = 2 * Math.PI;
@@ -16,7 +18,11 @@ if (document.documentElement.dataset.page === "home") {
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    unit = Math.min(width * .83, height * (width < 700 ? .52 : .76));
+    // Measure the final layout without the entrance animation's transform.
+    const contentBottom = copy.offsetTop + launch.offsetTop + launch.offsetHeight;
+    const available = Math.max(50, height - contentBottom);
+    unit = Math.min(width * .83, height * (width < 700 ? .52 : .76), available * 1.25);
+    canvas.style.setProperty("--copy-end", contentBottom + "px");
     const scale = Math.min(devicePixelRatio, 2);
     canvas.width = track.width = width * scale;
     canvas.height = track.height = height * scale;
@@ -125,7 +131,9 @@ if (document.documentElement.dataset.page === "home") {
     }
   });
   new IntersectionObserver(playState).observe(canvas);
-  new ResizeObserver(resize).observe(canvas);
+  const layout = new ResizeObserver(resize);
+  layout.observe(canvas);
+  layout.observe(copy);
   if (paused) time=2;
   resize();
   playState();

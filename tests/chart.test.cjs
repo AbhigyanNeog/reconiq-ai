@@ -17,3 +17,20 @@ for (const limit of [0, 1, 3, 50]) {
 }
 assert.equal(context.candles(rows, 3, 10)[0].open, -5);
 assert.equal(context.candles([{difference:0}], 0, 20)[0].close, 0);
+
+// Chart coordinates must stay finite on narrow screens and after rotation.
+const plot = {setAttribute() {}, getBoundingClientRect:()=>({left:0})};
+const controls = {plot, range:{value:"0"}, readout:{}, cursor:{setAttribute(k,x){
+  assert(Number.isFinite(x) && x>=0 && x<=plot.clientWidth);
+}}};
+context.document = {getElementById: id=>controls[id]};
+for (const width of [140, 198, 262, 320, 390, 480, 768, 1024, 1366, 1920]) {
+  plot.clientWidth=width;
+  const batch=Array.from({length:500},(_,i)=>({difference:i%2 ? 2800 : -2900}));
+  context.drawBatch(batch,String);
+  assert(!/NaN|Infinity/.test(plot.innerHTML));
+  plot.onpointerdown({clientX:0});
+  assert.match(controls.readout.textContent,/^Record 1/);
+  plot.onpointermove({clientX:width});
+  assert.match(controls.readout.textContent,/500  ·  Balance -25000/);
+}

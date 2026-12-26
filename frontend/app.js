@@ -3,13 +3,38 @@ if (document.documentElement.dataset.page === "app") {
 const $=id=>document.getElementById(id);
 let report=null,page=0,view="overview";
 const size=25;
+// Some mobile keyboards shrink only the visual viewport, not the layout viewport.
+if(window.visualViewport){
+ const viewport=window.visualViewport;
+ const fitDialog=()=>{
+   document.documentElement.style.setProperty("--visible-height",viewport.height+"px");
+   const field=document.activeElement;
+   if(field?.matches("dialog[open] textarea"))field.scrollIntoView({block:"nearest"});
+ };
+ viewport.addEventListener("resize",fitDialog);
+ fitDialog();
+}
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n/100);
 const label=s=>s.replaceAll("_"," ");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function message(s,error=false){$("message").textContent=s;$("message").classList.toggle("error",error)}
 async function api(path,opts){const res=await fetch(path,opts);if(!res.ok){const body=await res.json().catch(()=>null);throw Error(typeof body?.detail==="string"?body.detail:body?.detail?.[0]?.msg || "Request failed ("+res.status+"). Please check your input.")}return res.json()}
 const metric=(name,value,sub="")=>'<div class="metric"><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small></div>';
-function table(rows){return '<table><thead><tr><th>Payment / payout</th><th>Expected net</th><th>Bank credit</th><th>Difference</th><th>Status</th><th>Evidence</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.payment_id)+'</td><td>'+money(r.expected)+'</td><td>'+money(r.actual)+'</td><td>'+money(r.difference)+'</td><td><span class="pill '+esc(r.status)+'">'+esc(label(r.status))+'</span></td><td><button data-payment="'+esc(r.payment_id)+'">Investigate</button></td></tr>').join("")+'</tbody></table>'+(rows.length?"":"<p>No records found.</p>")}
+// Keep the same columns, values and controls in table and stacked layouts.
+function dataTable(headers, cells) {
+ const head=headers.map(name=>'<th scope="col">'+name+'</th>').join("");
+ const rows=cells.map(values=>'<tr>'+values.map((value,i)=>
+   '<td data-label="'+headers[i]+'"><span class="cell-value">'+value+'</span></td>'
+ ).join("")+'</tr>').join("");
+ return '<table><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function table(rows){
+ if(!rows.length)return '<p>No records found.</p>';
+ return dataTable(["Payment / payout","Expected net","Bank credit","Difference","Status","Evidence"],
+   rows.map(r=>[esc(r.payment_id),money(r.expected),money(r.actual),money(r.difference),
+    '<span class="pill '+esc(r.status)+'">'+esc(label(r.status))+'</span>',
+    '<button data-payment="'+esc(r.payment_id)+'" aria-label="Investigate '+esc(r.payment_id)+'">Investigate</button>']));
+}
 function render(){
  if(!report)return;
  const s=report.summary;
@@ -64,7 +89,7 @@ async function renderAudit(){
     }).join("");
   } catch(e) { $("audit-list").textContent=e.message }
 }
-function navigate(name){view=name;document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("heading").textContent={overview:"Reconciliation overview",transactions:"Transaction workspace",audit:"Audit trail",live:"Live simulator",control:"Finance desk",evaluation:"Model evaluation"}[name];window.scrollTo(0,0);if(name==="audit")renderAudit();if(name==="control")loadAnalysis();if(name==="evaluation"&&!evaluated)evaluateSample();if(name==="overview"&&report)drawBatch(report.rows,money)}
+function navigate(name){view=name;document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll(".nav").forEach(b=>{b.classList.toggle("active",b.dataset.view===name);b.setAttribute("aria-pressed",String(b.dataset.view===name))});$("heading").textContent={overview:"Reconciliation overview",transactions:"Transaction workspace",audit:"Audit trail",live:"Live simulator",control:"Finance desk",evaluation:"Model evaluation"}[name];window.scrollTo(0,0);if(name==="audit")renderAudit();if(name==="control")loadAnalysis();if(name==="evaluation"&&!evaluated)evaluateSample();if(name==="overview"&&report)drawBatch(report.rows,money)}
 async function process(path,opts){
  $("history").disabled=$("startLive").disabled=true;
  $("run").disabled=$("import").disabled=$("simulate").disabled=true;
@@ -350,8 +375,10 @@ async function stressTest(n){
     </div>
     <h2>Stress test · ${n} payments</h2>
     <p>Seed 101 · Every fourth bank reference removed, plus competing deposits. Training time excluded. Scores refer to payment-to-bank links.</p>
-    <div class="tablewrap"><table><thead><tr><th>Matcher</th><th>Correct</th><th>False</th><th>Missed</th><th>Precision</th><th>Recall</th><th>F1</th><th>Records/s</th></tr></thead>
-    <tbody>${b.results.map((x,i)=>'<tr>'+[names[i],x.correct,x.wrong,x.missed,pct(x.precision),pct(x.recall),pct(x.f1),x.speed].map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")}</tbody></table></div>
+    <div class="tablewrap">${dataTable(
+      ["Matcher","Correct","False","Missed","Precision","Recall","F1","Records/s"],
+      b.results.map((x,i)=>[names[i],x.correct,x.wrong,x.missed,pct(x.precision),pct(x.recall),pct(x.f1),x.speed])
+    )}</div>
     <p>Active hybrid vs reference only · ${h.correct-base.correct} additional correct links and ${h.wrong-base.wrong} additional false links. Shared candidates are held for review.</p>
     <div class="insights">
       <div class="visual compare"><h3>Matched vs flagged</h3><div class="matrix">

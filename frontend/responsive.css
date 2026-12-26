@@ -1,0 +1,223 @@
+/* Shared viewport geometry, loaded after individual page themes. */
+:root {
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: clamp(12px, 3vw, 48px);
+}
+body { text-size-adjust: 100%; -webkit-text-size-adjust: 100% }
+#workspace { padding-bottom: var(--bottom) }
+.topline { padding-top: var(--top) }
+.topline nav, #workspace main {
+  width: min(1520px, 100% - var(--left) - var(--right) - 2 * var(--gutter));
+  margin-inline: auto;
+  position: relative;
+  left: calc((var(--left) - var(--right)) / 2);
+}
+#workspace :is(header, .actions, .fields, .tabs, .panelhead, .filters, .insights, .matrix, .labgrid, .visual, .case, #runbar, .rail, #kpis) > *,
+#workflow > *, dialog .actions > * { min-width: 0 }
+#workspace :is(button,.button,table), dialog button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#workspace :is(h1,h2,h3,p,strong,b,small,.case,summary,.visual,.pill,#readout), .facts, #workflow { overflow-wrap: anywhere }
+#workspace :is(select,input,progress), dialog select, .cell-value { max-width: 100%; min-width: 0 }
+#workspace .button { display: inline-flex; align-items: center; justify-content: center }
+#workspace .case { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+#workspace .case span:first-child { text-align: left }
+#workspace table { table-layout: fixed }
+#workspace :is(td,th) { padding-inline: clamp(7px,1vw,14px); line-height: 1.45 }
+#workspace td .pill { max-width: 100% }
+#workspace .panelhead { flex-wrap: wrap }
+#workspace .visual.compare .key { row-gap: 2px }
+#workspace #kpis { grid-template-columns: repeat(4,minmax(0,1fr)) }
+#workspace .fields label { display: flex; flex-direction: column; justify-content: end }
+#workspace .insights { grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)) }
+#workspace #metrics .insights:first-child { grid-template-columns: repeat(5,minmax(0,1fr)) }
+#workspace #plot { min-width: 0; max-width: 100% }
+#workspace #readout { white-space: normal; line-height: 1.6 }
+#workspace #answer button { max-width: calc(100% - 6px) }
+#workspace .audit-row pre { overflow-wrap: anywhere; max-width: 100% }
+#workspace .topline nav { justify-content: space-between }
+#workspace .sandbox { margin-left: 0 }
+#workspace .tabs .nav { line-height: 1.25; text-align: center }
+#workspace .nav.active { color: #92f5d6 }
+#workspace header .actions { align-items: stretch }
+#workspace #runbar label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+dialog {
+  width: min(560px,100% - var(--left) - var(--right) - 24px);
+  max-width: none;
+  max-height: calc(var(--visible-height,100dvh) - var(--top) - var(--bottom) - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px,3vw,24px);
+  scroll-padding: 44px 0 16px;
+}
+dialog form[method=dialog] { position: sticky; top: 0; z-index: 1; height: 0 }
+dialog .close { width: 40px; height: 40px; float: right; padding: 0; line-height: 1 }
+dialog .overline, dialog h2, dialog .payout { margin-right: 46px }
+body:has(dialog[open]) { overflow: hidden }
+
+/* Keep the animated layer behind the copy and let text determine minimum height. */
+#home .hero {
+  height: auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+}
+@media (max-width: 820px), (max-height: 550px) {
+  #scene {
+    mask-image: linear-gradient(transparent calc(var(--copy-end,50%) - 38px), black calc(var(--copy-end,50%) + 10px));
+  }
+}
+#home .hero nav { padding-block: clamp(12px,3svh,28px); flex-wrap: wrap }
+#home .hero .copy {
+  position: relative;
+  inset: auto;
+  padding: clamp(12px,5svh,76px) 5% max(150px,30svh);
+  overflow-wrap: anywhere;
+}
+#home .copy h1 { font-size: clamp(32px,min(11.5vw,10svh),125px); margin: clamp(12px,2.4svh,32px) 0 }
+#home .copy p { font-size: clamp(15px,min(1.4vw,2.4svh),21px) }
+#home .cta { max-width: 100%; justify-content: center; margin-top: clamp(14px,3svh,30px) }
+#motion { right: calc(4% + var(--right)); bottom: calc(4% + var(--bottom)) }
+#workflow { padding-bottom: max(8vw, 42px + var(--bottom)) }
+.sample div:not(.kicker) { flex-wrap: wrap; gap: 6px }
+@media (max-height: 550px) and (orientation: landscape) {
+  #home .hero nav { padding-block: 8px }
+  #home .hero .copy { padding: 6px 5% 58px }
+  #home .copy h1 { margin: 7px 0; font-size: clamp(27px,9svh,46px) }
+  #home .copy p { font-size: 14px; line-height: 1.25 }
+  #home .cta { padding: 10px 18px; margin-top: 10px }
+  #home .hero .kicker { display: none }
+}
+@media (max-width: 380px) {
+  #home .hero .brand { font-size: 18px; gap: 6px }
+  #home .launch { font-size: 12px; padding: 10px }
+}
+
+@media (max-width: 1150px) {
+  #workspace .topline .sandbox { display: none }
+  #workspace .topline nav { justify-content: flex-start; gap: 22px }
+  #workspace .tabs { flex: 1; justify-content: space-between }
+  #workspace #kpis { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #workspace header { align-items: start; flex-direction: column; gap: 16px }
+  #workspace header .actions { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #workspace header button { padding-inline: 8px }
+}
+@media (max-width: 960px) {
+  #workspace .topline nav { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding-top: 12px }
+  #workspace .topline .sandbox { display: flex }
+  #workspace .tabs { display: grid; grid-column: 1/-1; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px }
+  #workspace .tabs .nav { font-size: 13px; padding: 8px 4px; min-height: 44px }
+  #workspace .tabs .active { background: #133a31; border-radius: 7px 7px 0 0 }
+  .board { grid-template-columns: minmax(0,1fr) }
+  #workspace #kpis { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .rail { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #workspace #runbar { margin-top: 0 }
+  #workspace .insights:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #workspace .insights:has(> :nth-child(3):last-child) > :first-child { grid-column: 1/-1 }
+  #workspace .insights > .visual:not(.compare) > div:last-child { flex: 1 }
+  #workspace .tablewrap { overflow: visible }
+  #workspace table, #workspace tbody, #workspace tr, #workspace td { display: block }
+  #workspace thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  #workspace tbody { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+  #workspace tr {
+    border: 1px solid #d5e5df;
+    border-radius: 12px;
+    padding: 12px;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  #workspace thead tr { padding: 0; border: 0 }
+  #workspace td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0,3fr);
+    align-items: baseline;
+    gap: 8px;
+    font-size: 14px;
+    padding: 7px 0;
+    text-align: right;
+    border: 0;
+  }
+  #workspace td::before { content: attr(data-label); color: #4c6a61; font-size: 13px; text-align: left }
+  #workspace td:first-child { border-bottom: 1px solid #dce9e3; padding: 2px 0 9px; margin-bottom: 4px }
+  #workspace td[data-label="Evidence"] { margin-top: auto; display: block; padding-bottom: 0 }
+  #workspace td[data-label="Evidence"]::before { content: none }
+  #workspace td button { width: 100%; min-height: 44px; background: #e9f7f1; font-size: 14px }
+  #workspace td[data-label="Matcher"] { grid-template-columns: auto 1fr }
+  #workspace td .pill { text-align: center; white-space: normal }
+}
+@media (max-width: 760px) {
+  #workspace .tabs { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #workspace #metrics .insights:first-child { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  #workspace #kpis { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #workspace .insights, #workspace .insights:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0,1fr) }
+  #workspace #runbar label, #history { width: 100% }
+  #workspace #runbar { gap: 8px }
+  #workspace #runbar label { display: grid; grid-template-columns: auto minmax(0,1fr) }
+  #workspace .visual.compare { padding: 18px }
+  #workspace .panelhead .actions { width: 100% }
+  #workspace .panelhead .actions > * { flex: 1 1 140px }
+  #workspace .filters { display: grid; grid-template-columns: minmax(0,1fr) auto }
+  #workspace #search { width: 100% }
+  #workspace .chart-title { margin: 16px 0 8px }
+  #workspace #position strong { font-size: clamp(22px,4vw,29px) }
+  #workspace #position div { line-height: 1.4; margin-top: 10px }
+  #workspace .panelhead { gap: 10px }
+  #workspace .legend { gap: 8px }
+  #workspace #pagination { justify-content: center }
+  #workspace #metrics .insights:first-child .score { min-width: 0 }
+}
+@media (max-width: 660px) {
+  .rail, #workspace tbody { grid-template-columns: minmax(0,1fr) }
+  #workspace header .actions { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #simulate { grid-column: 1/-1 }
+  #workspace header button { font-size: 13px; padding: 10px 5px }
+  #workspace #runbar label { grid-template-columns: minmax(0,1fr) }
+  #workspace #metrics .insights:first-child { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #workspace .score:last-child:nth-child(odd) { grid-column: 1/-1 }
+  #workspace .stages { display: grid; gap: 5px }
+  #workspace #guide { padding: 16px }
+  #guide .actions { display: grid; grid-template-columns: minmax(0,1fr) auto; width: 100% }
+  #workspace .filters { grid-template-columns: minmax(0,1fr) }
+  #workspace #pagination span { width: 100%; text-align: center; order: -1 }
+  #workspace #pagination button { flex: 1 }
+  #workspace .ledger .panelhead > button, #workspace .panelhead .button { width: 100% }
+  #workspace .visual .key { column-gap: 5px }
+  #workspace .market { padding: 16px }
+  #workspace .fields { gap: 12px }
+  .slab .actions > * { flex: 1 1 auto }
+  #workspace .insights { gap: 10px }
+  #workspace .visual:not(.compare) { gap: 12px }
+  #workspace .visual .wheel { width: 88px; height: 88px }
+  #workspace .visual .wheel strong { font-size: 20px }
+}
+@media (max-width: 400px) {
+  #workspace .topline .sandbox { font-size: 11px }
+  #workspace .topline .brand { font-size: 18px; gap: 6px }
+  #workspace .tabs .nav { font-size: 12px; padding: 6px 2px }
+  #workspace .visual:not(.compare) { flex-direction: column; align-items: stretch }
+  #workspace .visual .wheel { align-self: center }
+  #workspace .panelhead h2 { width: 100% }
+  #workspace .matrix { gap: 4px }
+  #workspace .matrix div { padding: 8px }
+  dialog .facts { grid-template-columns: minmax(0,1fr) }
+  #workspace .audit-row { padding-left: 14px }
+  #workspace #range { width: 100% }
+  #workspace #metrics .wheel { width: 80px; height: 80px }
+  #workspace .score strong { font-size: 14px }
+  #workspace .slab .case { gap: 6px; padding-inline: 0 }
+  #workspace #ask { flex-direction: column }
+}
+@media (pointer: coarse), (max-width: 960px) {
+  #workspace :is(input:not([type=checkbox]),select,textarea), dialog :is(select,textarea) { font-size: 16px; min-height: 44px }
+  #workspace :is(button,.button), dialog button { min-height: 44px; touch-action: manipulation }
+  #workspace summary, dialog summary { padding-block: 10px }
+  #workspace #cases { max-height: min(560px,66dvh) }
+}

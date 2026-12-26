@@ -24,14 +24,14 @@ function candles(rows, limit, maxBars) {
 function drawBatch(rows, money) {
   const plot = document.getElementById("plot");
   const range = document.getElementById("range");
-  const width = Math.max(plot.clientWidth || 720, 230);
-  const bars = candles(rows, Number(range.value), Math.floor((width-80)/9));
+  const width = Math.max(plot.clientWidth || 720, 140);
+  const bars = candles(rows, Number(range.value), Math.max(1,Math.floor((width-96)/9)));
   const top = Math.max(...bars.map(b => b.high));
   const bottom = Math.min(...bars.map(b => b.low));
   const pad = Math.max(1, (top-bottom)*.08);
   const y = n => 12 + 230*(top+pad-n)/(top-bottom+2*pad);
-  const stride = (width-80)/bars.length;
-  const x = i => 70+(i+.5)*stride;
+  const stride = (width-96)/bars.length;
+  const x = i => 76+(i+.5)*stride;
   const compact = new Intl.NumberFormat("en-IN", {notation:"compact",maximumFractionDigits:2});
   let svg = '';
   for (let i=0; i<=4; i++) {
@@ -39,7 +39,7 @@ function drawBatch(rows, money) {
     const amount = Math.round(value)/100;
     svg += '<path d="M68 '+y(value)+' H'+width+'"/><text x="0" y="'+(y(value)+4)+'">₹'+compact.format(amount)+'</text>';
   }
-  const interval = Math.max(1, Math.ceil(bars.length / Math.max(2, Math.floor((width-80)/85))));
+  const interval = Math.max(1, Math.ceil(bars.length / Math.max(1, Math.floor((width-96)/70))));
   bars.forEach((b,i) => {
     if (i%interval===0) {
       svg += '<path d="M'+x(i)+' 12 V242"/><text text-anchor="middle" x="'+x(i)+'" y="264">#'+b.first+'</text>';
@@ -70,7 +70,7 @@ function drawBatch(rows, money) {
   let index = bars.length-1;
   show(index);
   plot.onpointermove = plot.onpointerdown = e => {
-    index = Math.max(0, Math.min(bars.length-1, Math.floor((e.clientX-plot.getBoundingClientRect().left-70)/stride)));
+    index = Math.max(0, Math.min(bars.length-1, Math.floor((e.clientX-plot.getBoundingClientRect().left-76)/stride)));
     show(index);
   };
   plot.onkeydown = e => {

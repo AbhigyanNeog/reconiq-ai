@@ -126,3 +126,18 @@ The data is generated from simplified assumptions. High synthetic metrics are no
 - docs/ — evaluation and roadmap
 
 The initial implementation uses a single Python server to simplify Windows setup. React, PostgreSQL and deployment can be introduced after the workflow is validated.
+
+## Responsive layout checks
+
+The landing page, dashboard, all six navigation views and dialogs share a responsive layout. Tables switch to labeled cards at 960 CSS pixels and below. The charts recalculate their visible groups when the viewport changes.
+
+Optional checks from the repository root, using a temporary database:
+
+```sh
+node --test tests/chart.test.cjs
+python -m pip install playwright
+python -m playwright install chromium
+python tests/viewport_check.py
+```
+
+The browser check exercises nine portrait, landscape and desktop sizes from 320 × 568 to 1920 × 1080. It checks horizontal overflow, the landing action and controls on all six views and both dialogs.
