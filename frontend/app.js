@@ -15,8 +15,15 @@ function render(){
  const s=report.summary;
  $("kpis").innerHTML=[metric("Processed payments",s.total,"Current reconciliation"),metric("Matched payments",s.matched,((s.matched/s.total)*100).toFixed(1)+"% match rate"),metric("Exceptions",s.exceptions,"Require review"),metric("Unassigned bank entries",s.orphan_bank,"Independent bank records")].join("");
  const entries=Object.entries(s.status_counts).sort((a,b)=>(b[0]==="matched")-(a[0]==="matched")||b[1]-a[1]);
- $("chart").innerHTML=entries.map(([k,v])=>'<div class="barrow"><span>'+esc(label(k))+'</span><div class="bar"><i style="width:'+100*v/s.total+'%"></i></div><b>'+v+'</b></div>').join("");
- $("position").innerHTML=[["Expected net",money(s.expected)],["Linked bank credits",money(s.actual)],["Net difference",money(s.difference)],["Inference time",s.elapsed_ms+" ms"]].map(([k,v])=>'<div class="position-row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("");
+ $("chart").innerHTML=entries.map(([status,count])=>
+   '<button data-status="'+esc(status)+'"><span>'+esc(label(status))+'</span><b>'+count+'</b> ↗</button>'
+ ).join("");
+ $("position").innerHTML='<span>Net difference</span><strong>'+money(s.difference)+'</strong>'+
+   [["Expected net",money(s.expected)],["Linked bank credits",money(s.actual)],["Inference time",s.elapsed_ms+" ms"]]
+   .map(([k,v])=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("");
+ $("range").value="0";
+ for(const option of $("range").options) option.disabled=Number(option.value)>=s.total;
+ drawBatch(report.rows,money);
  $("exceptions").innerHTML=table(report.rows.filter(r=>r.status!=="matched").slice(0,8));
  const options=["all","exceptions",...Object.keys(s.status_counts)];
  $("filter").innerHTML=options.map(v=>'<option value="'+esc(v)+'">'+esc(v==="all"?"All statuses":v==="exceptions"?"Exceptions only":label(v))+'</option>').join("");
@@ -50,7 +57,7 @@ async function renderAudit(){
     }).join("");
   } catch(e) { $("audit-list").textContent=e.message }
 }
-function navigate(name){view=name;document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("heading").textContent={overview:"Reconciliation overview",transactions:"Transaction workspace",audit:"Audit trail",evaluation:"Model evaluation"}[name];window.scrollTo(0,0);if(name==="audit")renderAudit()}
+function navigate(name){view=name;document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("heading").textContent={overview:"Reconciliation overview",transactions:"Transaction workspace",audit:"Audit trail",evaluation:"Model evaluation"}[name];window.scrollTo(0,0);if(name==="audit")renderAudit();if(name==="overview"&&report)drawBatch(report.rows,money)}
 async function process(path,opts){$("run").disabled=true;$("import").disabled=true;message("Processing batch…");try{report=await api(path,opts);render();navigate("overview")}catch(e){message(e.message,true)}finally{$("run").disabled=false;$("import").disabled=false}}
 function details(id){const r=report.rows.find(x=>x.payment_id===id);if(!r)return;
  $("detail-content").innerHTML='<h2>'+esc(id)+'</h2><span class="pill '+esc(r.status)+'">'+esc(label(r.status))+'</span><p>'+esc(r.reason)+'</p>'+[["Merchant order",r.order_id],["Gross",money(r.gross)],["Fees",money(r.fee)],["Refunds",money(r.refund)],["Expected net",money(r.expected)],["Bank credit",money(r.actual)],["Match method",r.method],["ML confidence",r.confidence===null?"Not applicable":(r.confidence*100).toFixed(1)+"%"],["Bank record IDs",r.settlement_ids.join(", ")||"None"]].map(([k,v])=>'<div class="position-row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("")+'<p>'+esc(r.action)+'</p>'+(r.status==="matched"?"":'<label for="note">Review note</label><textarea id="note" minlength="3" maxlength="500" placeholder="Document your evidence (3–500 characters)" rows="3"></textarea><div class="actions"><button id="approve" class="primary">Mark reviewed</button><button id="escalate">Escalate</button></div><p id="review-status" role="status"></p>');
@@ -58,7 +65,21 @@ function details(id){const r=report.rows.find(x=>x.payment_id===id);if(!r)return
  $("detail").showModal();
 }
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>navigate(b.dataset.view));
-$("all").onclick=()=>{navigate("transactions");page=0;$("search").value="";$("filter").value="exceptions";renderTable()};
+function filterTransactions(status){
+ if(!report) return;
+ navigate("transactions");
+ page=0;
+ $("search").value="";
+ $("filter").value=status;
+ renderTable();
+}
+$("all").onclick=()=>filterTransactions("exceptions");
+$("chart").onclick=e=>{
+ const row=e.target.closest("[data-status]");
+ if(row) filterTransactions(row.dataset.status);
+};
+$("range").onchange=()=>{if(report) drawBatch(report.rows,money)};
+new ResizeObserver(()=>{if(report && view==="overview") drawBatch(report.rows,money)}).observe($("plot"));
 $("run").onclick=()=>process("/api/demo?records=500",{method:"POST"});
 $("import").onclick=()=>$("file").click();
 $("file").onchange=async()=>{try{const f=$("file").files[0];if(!f)return;if(f.size>10*1024*1024)throw Error("Max file size: 10 MB");const data=JSON.parse(await f.text());await process("/api/reconcile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})}catch(e){message(e.message,true)}finally{$("file").value=""}};

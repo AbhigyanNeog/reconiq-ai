@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/dashboard.css"></head>
 <body>
 <script>document.documentElement.dataset.page = location.pathname === "/dashboard" ? "app" : "home"</script>
 <div id="home">
@@ -38,11 +38,61 @@
   </section>
 </div>
 <div id="workspace">
-<aside><a class="brand" href="/"><span class="logo">R</span><span>Reconiq<span class="ai"> AI</span><small>Finance controller</small></span></a><div class="nav-label">WORKSPACE</div><button class="nav active" data-view="overview">▤ &nbsp; Overview</button><button class="nav" data-view="transactions">≋ &nbsp; Transactions</button><button class="nav" data-view="audit">◷ &nbsp; Audit trail</button><button class="nav" data-view="evaluation">◎ &nbsp; Model evaluation</button><div class="sidebar-foot"><span class="dot"></span> Local sandbox<br><small>No live financial actions</small></div></aside>
-<main><header><div><span class="eyebrow">FINANCIAL OPERATIONS / RECONCILIATION</span><h1 id="heading">Reconciliation overview</h1><p>Understand every settlement and investigate exceptions.</p></div><div class="actions"><button id="import">Import JSON</button><input id="file" type="file" accept=".json,application/json" hidden><button id="run" class="primary">Run synthetic batch</button></div></header><div id="message" role="status">Loading reconciliation engine…</div>
-<section id="overview"><div class="kpis" id="kpis"></div><div class="panels"><article><div class="panelhead"><h2>Reconciliation breakdown</h2><span class="tag">Current batch</span></div><div id="chart"></div></article><article><div class="panelhead"><h2>Settlement position</h2></div><div id="position"></div><p class="muted">Expected net is gross minus recorded fees and refunds.</p></article></div><article><div class="panelhead"><h2>Exceptions requiring attention</h2><button id="all">View all exceptions →</button></div><div class="tablewrap" id="exceptions"></div></article></section>
+  <div class="topline">
+    <nav aria-label="Workspace">
+      <a class="brand" href="/"><span class="logo">R</span> Reconiq AI</a>
+      <div class="tabs">
+        <button class="nav active" data-view="overview">Overview</button>
+        <button class="nav" data-view="transactions">Transactions</button>
+        <button class="nav" data-view="audit">Audit trail</button>
+        <button class="nav" data-view="evaluation">Model evaluation</button>
+      </div>
+      <span class="sandbox" title="No live financial actions"><span class="dot"></span> Local sandbox</span>
+    </nav>
+  </div>
+  <main>
+    <header>
+      <div>
+        <h1 id="heading">Reconciliation overview</h1>
+        <div id="message" role="status">Loading reconciliation engine…</div>
+      </div>
+      <div class="actions">
+        <button id="import">↑ &nbsp; Import JSON</button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button id="run" class="primary">Run synthetic batch &nbsp; ↗</button>
+      </div>
+    </header>
+    <section id="overview">
+      <div class="board">
+        <div class="market">
+          <div id="kpis"></div>
+          <div class="chart-title">
+            <h2>Running difference</h2>
+            <select id="range" aria-label="Payment range">
+              <option value="0">Full batch</option>
+              <option value="100">Last 100 payments</option>
+              <option value="50">Last 50 payments</option>
+            </select>
+          </div>
+          <div class="legend">Linked credits minus expected net <span>Moving average</span></div>
+          <div id="plot"></div>
+          <div id="readout"></div>
+        </div>
+        <div class="rail">
+          <div id="position"></div>
+          <div class="breakdown">
+            <h2>Payment status</h2>
+            <div id="chart"></div>
+          </div>
+        </div>
+      </div>
+      <article class="ledger">
+        <div class="panelhead"><h2>Exceptions requiring attention</h2><button id="all">View all exceptions →</button></div>
+        <div class="tablewrap" id="exceptions"></div>
+      </article>
+    </section>
 <section id="transactions" hidden><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input aria-label="Search transactions" id="search" placeholder="Search payment or order ID"><select aria-label="Filter status" id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
 <section id="audit" hidden><article><h2>Decision history</h2><div id="audit-list"></div></article></section>
 <section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><button id="evaluate" class="primary">Run evaluation</button></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" class="kpis"></div></article></section></main></div>
 <script src="/assets/scene.js" defer></script>
-<dialog id="detail"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog><script src="/assets/app.js" defer></script></body></html>
+<dialog id="detail"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog><script src="/assets/chart.js" defer></script><script src="/assets/app.js" defer></script></body></html>

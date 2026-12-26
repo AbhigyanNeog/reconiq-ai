@@ -42,7 +42,7 @@ class ReconiqTest(unittest.TestCase):
             self.assertIn("Reconiq AI", response.text)
             self.assertIn("/assets/app.js", response.text)
             self.assertIn("/assets/style.css", response.text)
-        for path in ("/assets/scene.js", "/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
+        for path in ("/assets/chart.js", "/assets/dashboard.css", "/assets/scene.js", "/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get("/docs").status_code, 200)
 
