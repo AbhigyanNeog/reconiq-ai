@@ -92,7 +92,9 @@ def reconcile(data):
             status, reason = "matched", "Bank credit agrees with gateway net and merchant order."
         rows.append(dict(payment_id=pid, order_id=p["order_id"], gross=p["amount"], fee=p["fee"], refund=p["refund"],
                          expected=net, actual=actual, difference=actual-net, status=status, reason=reason,
-                         settlement_ids=[b["settlement_id"] for b in selected], method=method, confidence=confidence,
+                         payment_date=p["date"], settlement_ids=[b["settlement_id"] for b in selected],
+                         settlement_dates=[b["date"] for b in selected],
+                         settlement_amounts=[b["amount"] for b in selected], method=method, confidence=confidence,
                          action="No action" if status=="matched" else "Review source records before approving any adjustment."))
     unmatched = [b for b in data["bank"] if b["settlement_id"] not in used]
     summary = dict(total=len(rows), matched=sum(r["status"]=="matched" for r in rows),

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/dashboard.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconiq AI | Finance Controller</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/dashboard.css"><link rel="stylesheet" href="/assets/simulator.css"></head>
 <body>
 <script>document.documentElement.dataset.page = location.pathname === "/dashboard" ? "app" : "home"</script>
 <div id="home">
@@ -57,11 +57,13 @@
         <div id="message" role="status">Loading reconciliation engine…</div>
       </div>
       <div class="actions">
+        <button id="simulate" class="primary" disabled>▷ &nbsp; Guided simulation</button>
         <button id="import">↑ &nbsp; Import JSON</button>
         <input id="file" type="file" accept=".json,application/json" hidden>
-        <button id="run" class="primary">Run synthetic batch &nbsp; ↗</button>
+        <button id="run">Run synthetic batch &nbsp; ↗</button>
       </div>
     </header>
+    <div id="guide" hidden></div>
     <section id="overview">
       <div class="board">
         <div class="market">
@@ -91,8 +93,23 @@
         <div class="tablewrap" id="exceptions"></div>
       </article>
     </section>
-<section id="transactions" hidden><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input aria-label="Search transactions" id="search" placeholder="Search payment or order ID"><select aria-label="Filter status" id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
-<section id="audit" hidden><article><h2>Decision history</h2><div id="audit-list"></div></article></section>
-<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><button id="evaluate" class="primary">Run evaluation</button></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" class="kpis"></div></article></section></main></div>
+<section id="transactions" hidden><div id="insights" class="insights"></div><article><div class="panelhead"><h2>Transactions</h2><a id="download" class="button" href="#">Export CSV</a></div><div class="filters"><input aria-label="Search transactions" id="search" placeholder="Search payment or order ID"><select aria-label="Filter status" id="filter"><option value="all">All statuses</option><option value="exceptions">Exceptions only</option></select></div><div class="tablewrap" id="table"></div><div id="pagination"></div></article><article><h2>Unassigned bank entries</h2><div id="orphans"></div></article></section>
+<section id="audit" hidden><div id="progress" class="insights"></div><article><h2>Decision history</h2><div id="audit-list"></div></article></section>
+<section id="evaluation" hidden><article><div class="panelhead"><h2>Held-out synthetic evaluation</h2><div class="actions"><select id="sample-count" aria-label="Evaluation sample size"><option value="250">250 payments</option><option selected value="1000">1,000 payments</option><option value="2500">2,500 payments</option></select><button id="evaluate" class="primary">Run evaluation</button></div></div><p class="muted">The matching classifier is trained on seeds 11–13. Evaluation seed 99 is held out. Synthetic metrics do not establish production accuracy.</p><div id="metrics" aria-live="polite"></div></article></section></main></div>
 <script src="/assets/scene.js" defer></script>
-<dialog id="detail"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog><script src="/assets/chart.js" defer></script><script src="/assets/app.js" defer></script></body></html>
+<dialog id="setup" aria-labelledby="setup-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <div class="overline">RECONIQ / PRACTICE MODE</div>
+  <h2 id="setup-title">Simulate a settlement</h2>
+  <p>Start a new 500-payment synthetic batch. Pick a case to investigate, record a decision, then check the model on a separate test set. No funds move.</p>
+  <label for="scenario">Case to follow</label>
+  <select id="scenario">
+    <option value="duplicate">Duplicate credit</option>
+    <option value="missing">Missing settlement</option>
+    <option value="amount_mismatch">Incorrect amount</option>
+    <option value="delayed">Late settlement</option>
+    <option value="ambiguous">Uncertain match</option>
+  </select>
+  <button id="begin" class="primary">Start simulation →</button>
+</dialog>
+<dialog id="detail" aria-labelledby="payment-title"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="detail-content"></div></dialog><script src="/assets/chart.js" defer></script><script src="/assets/simulator.js" defer></script><script src="/assets/app.js" defer></script></body></html>

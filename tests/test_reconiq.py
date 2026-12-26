@@ -29,6 +29,24 @@ class ReconiqTest(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         self.assertEqual(len(self.client.get(f"/api/runs/{run}/audit").json()),2)
         self.assertIn("payment_id",self.client.get(f"/api/runs/{run}/report.csv").text)
+    def test_guided_cases(self):
+        report = self.client.post("/api/demo?records=500&seed=42").json()
+        cases = {row["status"]: row for row in report["rows"]}
+        for name in ("missing", "delayed", "amount_mismatch", "duplicate", "ambiguous"):
+            row = cases[name]
+            self.assertEqual(sum(row["settlement_amounts"]), row["actual"])
+            self.assertEqual(len(row["settlement_dates"]), len(row["settlement_ids"]))
+        duplicate = cases["duplicate"]
+        self.assertGreater(len(duplicate["settlement_ids"]), 1)
+        path = "/api/runs/" + report["run_id"]
+        decision = dict(payment_id=duplicate["payment_id"], decision="escalate", note="   ")
+        self.assertEqual(self.client.post(path+"/review", json=decision).status_code, 422)
+        self.assertEqual(len(self.client.get(path+"/audit").json()), 1)
+        decision["note"] = "Two credits"
+        self.assertEqual(self.client.post(path+"/review", json=decision).status_code, 200)
+        self.assertEqual(self.client.get(path+"/audit").json()[-1]["detail"], decision)
+        self.assertIn("settlement_amounts", self.client.get(path+"/report.csv").text)
+
     def test_custom_validation(self):
         data,_=generate(50,55)
         self.assertEqual(self.client.post("/api/reconcile",json=data).status_code,200)
@@ -49,7 +67,7 @@ class ReconiqTest(unittest.TestCase):
             self.assertIn("Reconiq AI", response.text)
             self.assertIn("/assets/app.js", response.text)
             self.assertIn("/assets/style.css", response.text)
-        for path in ("/assets/chart.js", "/assets/dashboard.css", "/assets/scene.js", "/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
+        for path in ("/assets/simulator.css", "/assets/simulator.js", "/assets/chart.js", "/assets/dashboard.css", "/assets/scene.js", "/assets/app.js", "/assets/style.css", "/app.js", "/style.css"):
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get("/docs").status_code, 200)
 

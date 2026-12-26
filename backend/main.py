@@ -106,6 +106,9 @@ def audit(run_id: str):
 
 @app.post("/api/runs/{run_id}/review")
 def review(run_id: str, review: Review):
+    review.note = review.note.strip()
+    if len(review.note) < 3:
+        raise HTTPException(422, "Please enter at least 3 characters in the review note.")
     report = lookup(run_id)
     if review.decision not in ("approve_review", "escalate"):
         raise HTTPException(400,"Choose approve_review or escalate")
@@ -131,7 +134,7 @@ def export(run_id: str):
     for row in report["rows"]:
         # Neutralize spreadsheet formula injection from custom identifiers.
         def safe(v):
-            if isinstance(v,list): v="|".join(v)
+            if isinstance(v,list): v="|".join(map(str,v))
             return "'"+v if isinstance(v,str) and v.startswith(("=","+","-","@","\t","\r")) else v
         writer.writerow({k:safe(v) for k,v in row.items()})
     return StreamingResponse(iter([output.getvalue()]),media_type="text/csv",headers={"Content-Disposition":'attachment; filename="reconciliation.csv"'})

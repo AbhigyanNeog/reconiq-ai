@@ -27,6 +27,12 @@ Confirm you are connected to Reconiq by opening http://127.0.0.1:8001/api/health
 
 To use port 8000 explicitly, stop the previous server and run `python run.py --port 8000`.
 
+## Guided simulation
+
+Choose **Guided simulation** in the dashboard. Select a case, start the synthetic batch, filter the transactions and investigate the suggested payment. Edit the suggested note and choose **Mark reviewed** or **Escalate**. Verify the audit entry and open model evaluation. The evaluation sample is separate from the simulation. No funds move.
+
+Each simulation creates a new local run. Exiting the guide leaves that run open. New runs include payment dates and per-credit amounts and dates. Older saved runs still show their original evidence. CSV amounts are in paise, with multiple credits separated by a vertical bar in the same order as the record IDs.
+
 ## Workflow
 
 1. Run a synthetic batch, or import a JSON object containing orders, payments and bank entries.
