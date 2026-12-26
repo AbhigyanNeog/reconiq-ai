@@ -221,3 +221,5 @@ body:has(dialog[open]) { overflow: hidden }
   #workspace summary, dialog summary { padding-block: 10px }
   #workspace #cases { max-height: min(560px,66dvh) }
 }
+#workspace .hosted-info { color: #c3e4da; margin: 0 0 24px; line-height: 1.6 }
+#workspace .hosted-info button { color: inherit; border: 1px solid #ffffff44; padding: 6px 10px; background: transparent }

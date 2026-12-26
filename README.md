@@ -141,3 +141,11 @@ python tests/viewport_check.py
 ```
 
 The browser check exercises nine portrait, landscape and desktop sizes from 320 × 568 to 1920 × 1080. It checks horizontal overflow, the landing action and controls on all six views and both dialogs.
+
+## Vercel deployment
+
+Import this GitHub repository into Vercel, choose **FastAPI**, and leave the root at the repository root. Keep the default build and output settings, with Fluid compute enabled for WebSockets. The root Python entrypoint is `app.py`. No external database or model credentials are needed. Verify `/api/health` returns `"storage":"indexeddb"`, then open `/`, enter the dashboard, and try Live simulator.
+
+To exercise the hosted entrypoint locally, install requirements and run `python -m uvicorn app:app --port 8001`. The regular `python run.py` launcher continues to use SQLite.
+
+This is a synthetic demo, not a private finance service. Unlike SQLite mode, each browser stores its own run inputs, seeds and review notes in IndexedDB. API calls transmit these inputs to recompute results. Data is editable by the browser owner, may change when a generator is updated, and is lost if browser storage is cleared. Export a JSON snapshot for a fixed record. Browser storage is origin-specific. Shared devices share that browser profile's history. Use only synthetic data. The hosted app uses the local question classifier and limits replay requests to 4.2 million bytes, including review notes. The app makes no external model calls. Use local mode for large files or long-running simulations. Hosting usage limits and charges may apply.

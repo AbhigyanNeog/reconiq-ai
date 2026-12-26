@@ -134,6 +134,9 @@ def evaluation(records:int=1000):
 @app.get("/api/runs/{run_id}/report.csv")
 def export(run_id: str):
     report=lookup(run_id)
+    return csv_report(report)
+
+def csv_report(report):
     output=io.StringIO()
     fields=[k for k in report["rows"][0] if k!="lines"]
     writer=csv.DictWriter(output,fieldnames=fields)
@@ -175,6 +178,9 @@ from .reports import make_pdf, answer
 
 @app.websocket("/api/live")
 async def stream(socket: WebSocket, records: int=500, group: int=10, rate: int=20, seed: int=42):
+    await live_stream(socket,records,group,rate,seed,hosted=False)
+
+async def live_stream(socket,records,group,rate,seed,*,hosted):
     origin = socket.headers.get("origin")
     if origin and origin not in ("http://"+socket.headers.get("host",""), "https://"+socket.headers.get("host","")):
         await socket.close(code=1008)
@@ -202,8 +208,13 @@ async def stream(socket: WebSocket, records: int=500, group: int=10, rate: int=2
                 ("payment_id","expected","actual","status","method")} for r in new]))
         # The client can discard a paused preview before committing the final run.
         if await socket.receive_text()=="save":
-            result=save_report(summarise(rows,elapsed),"grouped")
-            await socket.send_json(dict(run_id=result["run_id"]))
+            if hosted:
+                await socket.send_json(dict(run_id=uuid4().hex, recipe=dict(
+                    source="grouped",created=now(),records=records,group=group,
+                    rate=rate,seed=seed,elapsed_ms=round(elapsed*1000,2))))
+            else:
+                result=save_report(summarise(rows,elapsed),"grouped")
+                await socket.send_json(dict(run_id=result["run_id"]))
         await socket.close()
     except WebSocketDisconnect:
         return
@@ -238,6 +249,9 @@ def download(run_id:str,extension:str):
         raise HTTPException(404,"Unknown report format")
     report=lookup(run_id)
     events=audit(run_id)
+    return export_report(report,events,extension)
+
+def export_report(report,events,extension):
     packet=dict(report=report, audit=events, analysis=analyse(report,events), evaluation=evaluate(), stress=benchmark(1000))
     content=make_pdf(packet) if extension=="pdf" else json.dumps(packet)
     return Response(content,media_type="application/"+extension,

@@ -18,7 +18,27 @@ const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",ma
 const label=s=>s.replaceAll("_"," ");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function message(s,error=false){$("message").textContent=s;$("message").classList.toggle("error",error)}
-async function api(path,opts){const res=await fetch(path,opts);if(!res.ok){const body=await res.json().catch(()=>null);throw Error(typeof body?.detail==="string"?body.detail:body?.detail?.[0]?.msg || "Request failed ("+res.status+"). Please check your input.")}return res.json()}
+const browserStore=document.documentElement.dataset.hosted ? hostedStore() : null;
+if(browserStore){
+ document.querySelector(".sandbox").textContent="Browser sandbox";
+ $("remote").closest("label").hidden=true;
+ $("runbar").insertAdjacentHTML("beforebegin",'<p class="hosted-info">Synthetic data only · History stays in this browser. Inputs are sent to the server for processing. <button id="clearSaved">Clear history</button></p>');
+ $("clearSaved").onclick=async()=>{
+   if(confirm("Clear all Reconiq runs and review notes in this browser?")){
+     try{await browserStore.clear();location.reload()}catch(e){message(e.message,true)}
+   }
+ };
+ document.addEventListener("click",async e=>{
+   const link=e.target.closest('a[href^="/api/runs/"]');
+   if(!link)return;
+   e.preventDefault();
+   const match=link.pathname.match(/^\/api\/runs\/([a-f0-9]{32})\/report\.(pdf|csv|json)$/);
+   if(!match)return;
+   try{await browserStore.download(match[1],match[2])}catch(err){message(err.message,true)}
+ });
+}
+function api(path,opts){return browserStore?browserStore.api(path,opts,request):request(path,opts)}
+async function request(path,opts){const res=await fetch(path,opts);if(!res.ok){const body=await res.json().catch(()=>null);throw Error(typeof body?.detail==="string"?body.detail:body?.detail?.[0]?.msg || "Request failed ("+res.status+"). Please check your input.")}return res.json()}
 const metric=(name,value,sub="")=>'<div class="metric"><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small></div>';
 // Keep the same columns, values and controls in table and stacked layouts.
 function dataTable(headers, cells) {
@@ -334,6 +354,9 @@ $("startLive").onclick=()=>{
    if(packet.run_id){
      socket=null;
      controls(false);
+     if(browserStore){
+       try{await browserStore.save(packet)}catch(error){$("liveStatus").textContent=error.message;return}
+     }
      $("liveStatus").textContent="Saved · "+packet.run_id.slice(0,8);
      await process("/api/runs/"+packet.run_id);
      return;
