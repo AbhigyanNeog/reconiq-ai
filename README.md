@@ -1,0 +1,96 @@
+# Reconiq AI
+
+Razorpay AI Buildathon — Track 4: AI Finance Controller.
+
+Reconiq reconciles merchant orders, payment gateway records and bank credits, flags exceptions, records review decisions, and reports matching quality. This first release runs entirely on your laptop without API credentials.
+
+## Quick start (Windows Command Prompt)
+
+Install Python 3.11 or 3.12 and Git. From the repository root:
+
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000 (dashboard) or http://127.0.0.1:8000/docs (interactive API). A 500-payment synthetic batch is generated automatically on first visit. The local SQLite database is stored under ignored `data/`.
+
+On macOS/Linux, activate with `source .venv/bin/activate`.
+
+## Workflow
+
+1. Run a synthetic batch, or import a JSON object containing orders, payments and bank entries.
+2. Inspect the match breakdown and expected vs linked bank credit.
+3. Filter transactions, investigate evidence and record manual review or escalation.
+4. Export a CSV and inspect the audit history.
+5. Run the held-out evaluation from the dashboard or CLI.
+
+## Architecture
+
+```
+Merchant orders + gateway records + bank settlements
+                        |
+                        v
+               Input validation
+                        |
+                        v
+             Reference-first matching
+                        |
+             Missing reference candidates
+                        |
+             Logistic regression scoring
+                        |
+         Unique assignment + ambiguity checks
+                        |
+        Exceptions + evidence + suggested review
+                        |
+      Dashboard / CSV / SQLite decision history
+```
+
+### Data contract
+
+All monetary fields are integer **paise** (INR 1 = 100 paise). Dates are ISO YYYY-MM-DD.
+Every order ID, payment ID and settlement ID must be unique within its source.
+
+```json
+{
+  "orders": [{"order_id":"O-1","amount":100000,"date":"2026-01-01"}],
+  "payments": [{"payment_id":"P-1","order_id":"O-1","amount":100000,"fee":2360,"refund":0,"date":"2026-01-01"}],
+  "bank": [{"settlement_id":"S-1","reference":"P-1","amount":97640,"date":"2026-01-03"}]
+}
+```
+
+Expected net = gross − recorded fees − recorded refunds. The four-day settlement rule is a demo configuration, not a claim about Razorpay settlement schedules. Exact references are resolved first. For missing references, the supervised classifier scores feasible candidates; ambiguous candidates are held for review. The system never transfers funds or changes external records.
+
+Generate a sample file with:
+```cmd
+python -c "from backend.dataset import generate; import json; print(json.dumps(generate(500,42)[0]))" > sample.json
+```
+
+## Evaluation
+
+```cmd
+python -m backend.engine
+python -m unittest discover -s tests -v
+```
+
+Training uses synthetic seeds 11, 12 and 13. Seed 99 is held out. Reported metrics use payment-to-settlement links, including duplicate credits. Precision = correct predicted links / predicted links; recall = correct predicted links / true links; F1 is their harmonic mean. Link accuracy measures exact per-payment settlement sets. Status accuracy measures exception classification. Inference timing excludes cold model training.
+
+The data is generated from simplified assumptions. High synthetic metrics are not estimates of production performance. See docs/EVALUATION.md for this release's measured results and known limitations.
+
+## Implementation status
+
+- Working: three-source reconciliation, ML candidate scoring, synthetic data generation, exception evidence, FastAPI endpoints, responsive browser dashboard, SQLite review/audit storage, report export, held-out metrics.
+- Planned: Razorpay Test Mode API mapping, settlement batches with many-to-many allocation, adversarial and realistic data evaluation, cash forecasting, authenticated deployment, Gemini financial assistant grounded in recorded evidence.
+- This is a local prototype. No live payments, credentials, compliance guarantees or financial adjustments. Review actions record a decision only. Real data must not be exposed to an unauthenticated deployment.
+
+## Project structure
+
+- backend/ — data generator, matching engine and FastAPI service
+- frontend/ — responsive dashboard (plain HTML/CSS/JS, served by FastAPI)
+- tests/ — API and algorithm tests
+- docs/ — evaluation and roadmap
+
+The initial implementation uses a single Python server to simplify Windows setup. React, PostgreSQL and deployment can be introduced after the workflow is validated.
